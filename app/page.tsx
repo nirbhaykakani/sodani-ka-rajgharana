@@ -48,9 +48,11 @@ const copy = {
     editProduct: "Edit product",
     productName: "Product name",
     productCategory: "Category",
-    productCategoryHint: "Choose or type a category",
+    productCategoryHint: "Optional: choose or type a category",
     productPrice: "Price (₹)",
     productStockQuantity: "Stock quantity (units)",
+    stockAvailable: "Stock available",
+    outOfStock: "Out of stock",
     productImage: "Image URL (optional)",
     saveProduct: "Save product",
     cancelEdit: "Cancel",
@@ -120,9 +122,11 @@ const copy = {
     editProduct: "उत्पाद बदलें",
     productName: "उत्पाद का नाम",
     productCategory: "श्रेणी",
-    productCategoryHint: "श्रेणी चुनें या लिखें",
+    productCategoryHint: "वैकल्पिक: श्रेणी चुनें या लिखें",
     productPrice: "कीमत (₹)",
     productStockQuantity: "स्टॉक की मात्रा (इकाइयाँ)",
+    stockAvailable: "उपलब्ध स्टॉक",
+    outOfStock: "स्टॉक खत्म",
     productImage: "तस्वीर का URL (वैकल्पिक)",
     saveProduct: "उत्पाद सहेजें",
     cancelEdit: "रद्द करें",
@@ -235,7 +239,9 @@ export default function Home() {
     window.localStorage.setItem("rajgharana-language", language);
   }, [language]);
 
-  const categories = Array.from(new Set(products.map((product) => product.category)));
+  const categories = Array.from(new Set(
+    products.map((product) => product.category.trim()).filter(Boolean),
+  ));
   const visibleProducts = activeCategory
     ? products.filter((product) => product.category === activeCategory)
     : products;
@@ -524,7 +530,6 @@ export default function Home() {
                     <label>
                       {t.productCategory}
                       <input
-                        required
                         list="product-categories"
                         placeholder={t.productCategoryHint}
                         value={productForm.category}
@@ -595,17 +600,24 @@ export default function Home() {
                     : <span>{product.category}</span>}
                 </div>
                 <div className="product-details">
-                  <p>{product.category}</p>
+                  {product.category && <p>{product.category}</p>}
                   <h3>{product.name}</h3>
                   <strong>{new Intl.NumberFormat(language === "hi" ? "hi-IN" : "en-IN", {
                     style: "currency",
                     currency: "INR",
                     maximumFractionDigits: 2,
                   }).format(product.price)}</strong>
+                  <p className={product.stockQuantity > 0 ? "stock-status in-stock" : "stock-status out-of-stock"}>
+                    {product.stockQuantity > 0
+                      ? `${t.stockAvailable}: ${product.stockQuantity}`
+                      : t.outOfStock}
+                  </p>
                   <a
                     className="product-order"
                     href={`https://wa.me/919343389934?text=${encodeURIComponent(
-                      `Hello, I would like to order ${product.name} (${product.category}) for ₹${product.price}.`,
+                      product.category
+                        ? `Hello, I would like to order ${product.name} (${product.category}) for ₹${product.price}.`
+                        : `Hello, I would like to order ${product.name} for ₹${product.price}.`,
                     )}`}
                     target="_blank"
                     rel="noreferrer"

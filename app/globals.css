@@ -579,6 +579,15 @@ img { display: block; width: 100%; }
   font-size: 23px;
 }
 .product-details > strong { display: block; margin-bottom: 16px; color: var(--ink); font-size: 16px; }
+.product-details .stock-status {
+  margin: 0 0 16px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.product-details .in-stock { color: #3e7654; }
+.product-details .out-of-stock { color: #9b3a3a; }
 .product-order {
   min-height: 42px;
   display: flex;

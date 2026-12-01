@@ -31,7 +31,6 @@ export function parseProductInput(value: unknown): ProductInput | null {
   if (
     !name
     || name.length > 180
-    || !category
     || category.length > 80
     || product.price <= 0
     || product.price > 9999999999.99
