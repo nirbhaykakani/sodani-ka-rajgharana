@@ -20,6 +20,23 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Product catalog
+
+The storefront reads its shared product catalog from PostgreSQL. To run it locally:
+
+1. Create a PostgreSQL database and copy `.env.example` to `.env.local` with `Copy-Item .env.example .env.local`.
+2. Set `DATABASE_URL`, `ADMIN_PASSWORD` (at least 12 characters; use a strong unique password), and `ADMIN_SESSION_SECRET` (at least 32 random characters) in `.env.local`. Keep these values private and configure the same variables in your deployment environment.
+3. Set `$env:DATABASE_URL` in PowerShell to the same connection string and run the schema. It is safe to rerun when the schema changes:
+
+   ```powershell
+   $env:DATABASE_URL = "postgresql://username:password@localhost:5432/rajgharana"
+   psql $env:DATABASE_URL -f .\database\schema.sql
+   ```
+
+4. Start the app with `npm run dev`. Open **Shop products → Manage products** and sign in with `ADMIN_PASSWORD`.
+
+The owner can add, edit, and remove products, set prices, categories, and stock quantities, and optionally provide an image URL. Stock is updated manually and is not decremented when a visitor starts an order through WhatsApp. This does not process payments or reserve stock.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

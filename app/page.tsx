@@ -1,12 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import Image from "next/image";
+import type { Product } from "@/lib/catalog";
+
+type ProductForm = Omit<Product, "id" | "price" | "stockQuantity"> & {
+  price: string;
+  stockQuantity: string;
+};
+
+const emptyProductForm: ProductForm = {
+  name: "",
+  category: "",
+  price: "",
+  image: "",
+  stockQuantity: "0",
+};
 
 const copy = {
   en: {
     announcement: "Tradition, elegance & royal style — all under one roof",
     call: "Call",
-    nav: ["Collections", "Our Story", "Visit Store"],
+    nav: ["Collections", "Shop products", "Our Story", "Visit Store"],
     eyebrow: "Royal collection of Sehore",
     titleA: "Where tradition",
     titleB: "becomes",
@@ -20,6 +35,40 @@ const copy = {
     madeIntro: "From wedding-ready ensembles to beautiful furnishings, find pieces that feel distinctly yours.",
     categories: ["Sarees", "Lehengas", "Rajputi Poshaks"],
     view: "View collection",
+    shopEyebrow: "Shop our collection",
+    shopTitle: "Find your next",
+    shopTitleEmphasis: "favourite.",
+    shopIntro: "Browse available pieces by category and contact us on WhatsApp to order.",
+    allCategories: "All products",
+    noProducts: "No products added yet. Check back soon or contact the store.",
+    noCategoryProducts: "No products in this category yet.",
+    ownerTools: "Manage products",
+    hideOwnerTools: "Hide product manager",
+    addProduct: "Add a product",
+    editProduct: "Edit product",
+    productName: "Product name",
+    productCategory: "Category",
+    productCategoryHint: "Choose or type a category",
+    productPrice: "Price (₹)",
+    productStockQuantity: "Stock quantity (units)",
+    productImage: "Image URL (optional)",
+    saveProduct: "Save product",
+    cancelEdit: "Cancel",
+    orderProduct: "Order on WhatsApp",
+    edit: "Edit",
+    delete: "Delete",
+    catalogSaved: "Product saved.",
+    loadingCatalog: "Loading products…",
+    checkingOwner: "Checking owner access…",
+    adminPassword: "Owner password",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    catalogManagement: "Your changes are shared with all visitors.",
+    invalidPassword: "That password is not correct.",
+    catalogLoadError: "Products could not be loaded. Please try again later.",
+    productSaveError: "The product could not be saved. Please try again.",
+    productDeleteError: "The product could not be deleted. Please try again.",
+    ownerSessionError: "Owner access could not be checked. Please try again.",
     fashion: ["Sarees", "Rajputi Dresses", "Lehengas", "Suit Sets", "Dress Materials", "Dupattas"],
     storyEyebrow: "Your royal destination",
     storyA: "Tradition you can wear.",
@@ -44,7 +93,7 @@ const copy = {
   hi: {
     announcement: "परंपरा, सुंदरता और राजसी अंदाज़ — सब एक छत के नीचे",
     call: "कॉल करें",
-    nav: ["संग्रह", "हमारी कहानी", "दुकान देखें"],
+    nav: ["संग्रह", "उत्पाद खरीदें", "हमारी कहानी", "दुकान देखें"],
     eyebrow: "सीहोर का शाही संग्रह",
     titleA: "जहाँ परंपरा",
     titleB: "बन जाती है",
@@ -58,6 +107,40 @@ const copy = {
     madeIntro: "शादी के लिए आकर्षक पोशाक से लेकर सुंदर गृह-सज्जा तक, अपनी पसंद का हर खास सामान यहाँ पाएँ।",
     categories: ["साड़ियाँ", "लहंगे", "राजपूती पोशाक"],
     view: "संग्रह देखें",
+    shopEyebrow: "हमारा संग्रह खरीदें",
+    shopTitle: "अपनी पसंद",
+    shopTitleEmphasis: "चुनें।",
+    shopIntro: "उपलब्ध उत्पाद श्रेणी के अनुसार देखें और ऑर्डर के लिए व्हाट्सऐप पर संपर्क करें।",
+    allCategories: "सभी उत्पाद",
+    noProducts: "अभी कोई उत्पाद नहीं जोड़ा गया है। जल्द वापस आएँ या दुकान से संपर्क करें।",
+    noCategoryProducts: "इस श्रेणी में अभी कोई उत्पाद नहीं है।",
+    ownerTools: "उत्पाद प्रबंधित करें",
+    hideOwnerTools: "उत्पाद प्रबंधक छिपाएँ",
+    addProduct: "उत्पाद जोड़ें",
+    editProduct: "उत्पाद बदलें",
+    productName: "उत्पाद का नाम",
+    productCategory: "श्रेणी",
+    productCategoryHint: "श्रेणी चुनें या लिखें",
+    productPrice: "कीमत (₹)",
+    productStockQuantity: "स्टॉक की मात्रा (इकाइयाँ)",
+    productImage: "तस्वीर का URL (वैकल्पिक)",
+    saveProduct: "उत्पाद सहेजें",
+    cancelEdit: "रद्द करें",
+    orderProduct: "व्हाट्सऐप पर ऑर्डर करें",
+    edit: "बदलें",
+    delete: "हटाएँ",
+    catalogSaved: "उत्पाद सहेजा गया।",
+    loadingCatalog: "उत्पाद लोड हो रहे हैं…",
+    checkingOwner: "दुकान-मालिक की पहुँच जाँची जा रही है…",
+    adminPassword: "दुकान-मालिक का पासवर्ड",
+    signIn: "साइन इन करें",
+    signOut: "साइन आउट करें",
+    catalogManagement: "आपके बदलाव सभी आगंतुकों को दिखाई देंगे।",
+    invalidPassword: "यह पासवर्ड सही नहीं है।",
+    catalogLoadError: "उत्पाद लोड नहीं हो सके। कृपया बाद में फिर प्रयास करें।",
+    productSaveError: "उत्पाद सहेजा नहीं जा सका। कृपया फिर प्रयास करें।",
+    productDeleteError: "उत्पाद हटाया नहीं जा सका। कृपया फिर प्रयास करें।",
+    ownerSessionError: "दुकान-मालिक की पहुँच जाँची नहीं जा सकी। कृपया फिर प्रयास करें।",
     fashion: ["साड़ियाँ", "राजपूती ड्रेस", "लहंगे", "सूट सेट", "ड्रेस मैटीरियल", "दुपट्टे"],
     storyEyebrow: "आपका शाही ठिकाना",
     storyA: "वो परंपरा जो पहनने में हो।",
@@ -83,6 +166,17 @@ const copy = {
 
 export default function Home() {
   const [language, setLanguage] = useState<"en" | "hi">("en");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogSaved, setCatalogSaved] = useState(false);
+  const [showOwnerTools, setShowOwnerTools] = useState(false);
+  const [ownerStatus, setOwnerStatus] = useState<"checking" | "signed-in" | "signed-out">("signed-out");
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [ownerNotice, setOwnerNotice] = useState("");
+  const [activeCategory, setActiveCategory] = useState("");
+  const [productForm, setProductForm] = useState<ProductForm>(emptyProductForm);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const t = copy[language];
 
   useEffect(() => {
@@ -93,9 +187,152 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/products")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Product request failed");
+        return response.json() as Promise<Product[]>;
+      })
+      .then((loadedProducts) => {
+        if (active) {
+          setProducts(loadedProducts);
+          setCatalogError("");
+        }
+      })
+      .catch(() => {
+        if (active) setCatalogError(t.catalogLoadError);
+      })
+      .finally(() => {
+        if (active) setCatalogReady(true);
+      });
+
+    return () => { active = false; };
+  }, [t.catalogLoadError]);
+
+  useEffect(() => {
+    if (!showOwnerTools) return;
+    let active = true;
+    fetch("/api/admin/session")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Owner session request failed");
+        return response.json() as Promise<{ authenticated: boolean }>;
+      })
+      .then(({ authenticated }) => {
+        if (active) setOwnerStatus(authenticated ? "signed-in" : "signed-out");
+      })
+      .catch(() => {
+        if (active) {
+          setOwnerStatus("signed-out");
+          setOwnerNotice(t.ownerSessionError);
+        }
+      });
+
+    return () => { active = false; };
+  }, [showOwnerTools, t.ownerSessionError]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
     window.localStorage.setItem("rajgharana-language", language);
   }, [language]);
+
+  const categories = Array.from(new Set(products.map((product) => product.category)));
+  const visibleProducts = activeCategory
+    ? products.filter((product) => product.category === activeCategory)
+    : products;
+
+  async function handleProductSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const productDetails = {
+      name: productForm.name.trim(),
+      category: productForm.category.trim(),
+      price: Number(productForm.price),
+      image: productForm.image.trim(),
+      stockQuantity: Number(productForm.stockQuantity),
+    };
+    setCatalogError("");
+    setCatalogSaved(false);
+    try {
+      const response = await fetch(
+        editingProductId ? `/api/products/${editingProductId}` : "/api/products",
+        {
+          method: editingProductId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(productDetails),
+        },
+      );
+      if (!response.ok) throw new Error("Product save request failed");
+      const savedProduct = await response.json() as Product;
+      setProducts((current) => editingProductId
+        ? current.map((product) => product.id === savedProduct.id ? savedProduct : product)
+        : [savedProduct, ...current]);
+      setProductForm(emptyProductForm);
+      setEditingProductId(null);
+      setCatalogSaved(true);
+    } catch {
+      setCatalogError(t.productSaveError);
+    }
+  }
+
+  async function handleOwnerLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setOwnerNotice("");
+    try {
+      const response = await fetch("/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: ownerPassword }),
+      });
+      if (response.status === 401) {
+        setOwnerNotice(t.invalidPassword);
+        return;
+      }
+      if (!response.ok) throw new Error("Owner login failed");
+      setOwnerPassword("");
+      setOwnerStatus("signed-in");
+    } catch {
+      setOwnerNotice(t.ownerSessionError);
+    }
+  }
+
+  async function handleOwnerLogout() {
+    setOwnerNotice("");
+    try {
+      const response = await fetch("/api/admin/session", { method: "DELETE" });
+      if (!response.ok) throw new Error("Owner logout failed");
+      setOwnerStatus("signed-out");
+    } catch {
+      setOwnerNotice(t.ownerSessionError);
+    }
+  }
+
+  async function handleProductDelete(product: Product) {
+    if (!window.confirm(`Delete "${product.name}"?`)) return;
+    setCatalogError("");
+    setCatalogSaved(false);
+    try {
+      const response = await fetch(`/api/products/${product.id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Product delete request failed");
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      setCatalogSaved(true);
+    } catch {
+      setCatalogError(t.productDeleteError);
+    }
+  }
+  function startEditing(product: Product) {
+    setEditingProductId(product.id);
+    setProductForm({
+      name: product.name,
+      category: product.category,
+      price: String(product.price),
+      image: product.image,
+      stockQuantity: String(product.stockQuantity),
+    });
+  }
+
+  function cancelEditing() {
+    setEditingProductId(null);
+    setProductForm(emptyProductForm);
+  }
 
   return (
     <main lang={language === "hi" ? "hi" : "en"} className={language === "hi" ? "hindi-page" : ""}>
@@ -118,8 +355,9 @@ export default function Home() {
         </a>
         <nav className="nav" aria-label="Main navigation">
           <a href="#collections">{t.nav[0]}</a>
-          <a href="#story">{t.nav[1]}</a>
-          <a href="#visit">{t.nav[2]}</a>
+          <a href="#products">{t.nav[1]}</a>
+          <a href="#story">{t.nav[2]}</a>
+          <a href="#visit">{t.nav[3]}</a>
         </nav>
         <div className="language-switch" aria-label="Choose language">
           <button type="button" className={language === "en" ? "active" : ""} onClick={() => setLanguage("en")} aria-pressed={language === "en"}>EN</button>
@@ -201,6 +439,198 @@ export default function Home() {
         <div className="category-pills" id="fashion">
           {t.fashion.map((item) => <a href="#visit" key={item}>{item}</a>)}
         </div>
+      </section>
+
+      <section className="shop-section" id="products">
+        <div className="shop-heading">
+          <div>
+            <p className="eyebrow"><span /> {t.shopEyebrow}</p>
+            <h2>{t.shopTitle}<br /><em>{t.shopTitleEmphasis}</em></h2>
+          </div>
+          <p>{t.shopIntro}</p>
+        </div>
+
+        <div className="shop-toolbar">
+          <div className="shop-filters" aria-label={t.productCategory}>
+            <button
+              type="button"
+              className={!activeCategory ? "active" : ""}
+              onClick={() => setActiveCategory("")}
+            >
+              {t.allCategories}
+            </button>
+            {categories.map((category) => (
+              <button
+                type="button"
+                className={activeCategory === category ? "active" : ""}
+                key={category}
+                onClick={() => setActiveCategory(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="owner-toggle"
+            aria-expanded={showOwnerTools}
+            onClick={() => {
+              if (!showOwnerTools) {
+                setOwnerStatus("checking");
+                setOwnerNotice("");
+              }
+              setShowOwnerTools((shown) => !shown);
+            }}
+          >
+            {showOwnerTools ? t.hideOwnerTools : t.ownerTools}
+          </button>
+        </div>
+
+        {showOwnerTools && (
+          <div className="product-manager">
+            <h3>{editingProductId ? t.editProduct : t.addProduct}</h3>
+            {ownerStatus === "checking" ? (
+              <p className="catalog-note">{t.checkingOwner}</p>
+            ) : ownerStatus === "signed-out" ? (
+              <form className="owner-login" onSubmit={handleOwnerLogin}>
+                <label>
+                  {t.adminPassword}
+                  <input
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    value={ownerPassword}
+                    onChange={(event) => setOwnerPassword(event.target.value)}
+                  />
+                </label>
+                <button className="owner-toggle" type="submit">{t.signIn}</button>
+              </form>
+            ) : (
+              <>
+                <div className="owner-session">
+                  <p>{t.catalogManagement}</p>
+                  <button className="text-button" type="button" onClick={handleOwnerLogout}>{t.signOut}</button>
+                </div>
+                {catalogReady ? (
+                  <form className="product-form" onSubmit={handleProductSubmit}>
+                    <label>
+                      {t.productName}
+                      <input
+                        required
+                        value={productForm.name}
+                        onChange={(event) => setProductForm({ ...productForm, name: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      {t.productCategory}
+                      <input
+                        required
+                        list="product-categories"
+                        placeholder={t.productCategoryHint}
+                        value={productForm.category}
+                        onChange={(event) => setProductForm({ ...productForm, category: event.target.value })}
+                      />
+                      <datalist id="product-categories">
+                        {[...new Set([...t.fashion, ...t.home, ...categories])].map((category) => (
+                          <option key={category} value={category} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <label>
+                      {t.productPrice}
+                      <input
+                        required
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={productForm.price}
+                        onChange={(event) => setProductForm({ ...productForm, price: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      {t.productStockQuantity}
+                      <input
+                        required
+                        type="number"
+                        min="0"
+                        max="2147483647"
+                        step="1"
+                        value={productForm.stockQuantity}
+                        onChange={(event) => setProductForm({ ...productForm, stockQuantity: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      {t.productImage}
+                      <input
+                        type="url"
+                        value={productForm.image}
+                        onChange={(event) => setProductForm({ ...productForm, image: event.target.value })}
+                      />
+                    </label>
+                    <div className="product-form-actions">
+                      <button className="owner-toggle" type="submit">{t.saveProduct}</button>
+                      {editingProductId && (
+                        <button className="text-button" type="button" onClick={cancelEditing}>{t.cancelEdit}</button>
+                      )}
+                    </div>
+                  </form>
+                ) : <p className="catalog-note">{t.loadingCatalog}</p>}
+              </>
+            )}
+            <p className="catalog-note" role="status">
+              {ownerNotice || catalogError || (catalogSaved ? t.catalogSaved : "")}
+            </p>
+          </div>
+        )}
+
+        {!catalogReady ? (
+          <p className="catalog-empty">{t.loadingCatalog}</p>
+        ) : visibleProducts.length ? (
+          <div className="product-grid">
+            {visibleProducts.map((product) => (
+              <article className="product-card" key={product.id}>
+                <div className="product-image">
+                  {product.image
+                    ? <Image src={product.image} alt={product.name} width={600} height={800} unoptimized />
+                    : <span>{product.category}</span>}
+                </div>
+                <div className="product-details">
+                  <p>{product.category}</p>
+                  <h3>{product.name}</h3>
+                  <strong>{new Intl.NumberFormat(language === "hi" ? "hi-IN" : "en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 2,
+                  }).format(product.price)}</strong>
+                  <a
+                    className="product-order"
+                    href={`https://wa.me/919343389934?text=${encodeURIComponent(
+                      `Hello, I would like to order ${product.name} (${product.category}) for ₹${product.price}.`,
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t.orderProduct} <span>↗</span>
+                  </a>
+                  {showOwnerTools && ownerStatus === "signed-in" && (
+                    <div className="product-actions">
+                      <button type="button" onClick={() => startEditing(product)}>{t.edit}</button>
+                      <button type="button" onClick={() => handleProductDelete(product)}>
+                        {t.delete}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : catalogError ? (
+          <p className="catalog-empty" role="alert">{catalogError}</p>
+        ) : (
+          <p className="catalog-empty">
+            {activeCategory ? t.noCategoryProducts : t.noProducts}
+          </p>
+        )}
       </section>
 
       <section className="story" id="story">
