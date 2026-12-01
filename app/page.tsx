@@ -54,6 +54,9 @@ const copy = {
     stockAvailable: "Stock available",
     outOfStock: "Out of stock",
     productImage: "Image URL (optional)",
+    uploadImage: "Upload product image",
+    uploadingImage: "Uploading image…",
+    productImageError: "The image could not be uploaded.",
     saveProduct: "Save product",
     cancelEdit: "Cancel",
     orderProduct: "Order on WhatsApp",
@@ -128,6 +131,9 @@ const copy = {
     stockAvailable: "उपलब्ध स्टॉक",
     outOfStock: "स्टॉक खत्म",
     productImage: "तस्वीर का URL (वैकल्पिक)",
+    uploadImage: "उत्पाद की तस्वीर अपलोड करें",
+    uploadingImage: "तस्वीर अपलोड हो रही है…",
+    productImageError: "तस्वीर अपलोड नहीं हो सकी।",
     saveProduct: "उत्पाद सहेजें",
     cancelEdit: "रद्द करें",
     orderProduct: "व्हाट्सऐप पर ऑर्डर करें",
@@ -174,6 +180,7 @@ export default function Home() {
   const [catalogReady, setCatalogReady] = useState(false);
   const [catalogError, setCatalogError] = useState("");
   const [catalogSaved, setCatalogSaved] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [showOwnerTools, setShowOwnerTools] = useState(false);
   const [ownerStatus, setOwnerStatus] = useState<"checking" | "signed-in" | "signed-out">("signed-out");
   const [ownerPassword, setOwnerPassword] = useState("");
@@ -276,6 +283,26 @@ export default function Home() {
       setCatalogSaved(true);
     } catch {
       setCatalogError(t.productSaveError);
+    }
+  }
+
+  async function handleImageUpload(file: File) {
+    setCatalogError("");
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.set("image", file);
+      const response = await fetch("/api/products/upload", {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) throw new Error("Product image upload failed");
+      const uploaded = await response.json() as { url: string };
+      setProductForm((current) => ({ ...current, image: uploaded.url }));
+    } catch {
+      setCatalogError(t.productImageError);
+    } finally {
+      setUploadingImage(false);
     }
   }
 
@@ -571,6 +598,19 @@ export default function Home() {
                         value={productForm.image}
                         onChange={(event) => setProductForm({ ...productForm, image: event.target.value })}
                       />
+                    </label>
+                    <label>
+                      {t.uploadImage}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingImage}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void handleImageUpload(file);
+                        }}
+                      />
+                      {uploadingImage && <span>{t.uploadingImage}</span>}
                     </label>
                     <div className="product-form-actions">
                       <button className="owner-toggle" type="submit">{t.saveProduct}</button>

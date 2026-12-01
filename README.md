@@ -45,6 +45,30 @@ Configure these variables in the deployment project settings (for example, Verce
 
 After changing `DATABASE_URL`, redeploy or restart the deployment so the serverless instances receive the new environment.
 
+## Direct product image uploads
+
+The product manager includes an image file picker. Uploads are written to the Neon `product-images` public-read bucket and the public image URL is saved with the product.
+
+1. Apply the Neon configuration:
+
+   ```powershell
+   neon deploy
+   ```
+
+2. Pull the branch database and object-storage environment variables:
+
+   ```powershell
+   neon env pull
+   ```
+
+3. Configure the same S3 environment variables in the deployment provider:
+   - `AWS_ACCESS_KEY_ID`
+   - `AWS_SECRET_ACCESS_KEY`
+   - `AWS_ENDPOINT_URL_S3`
+   - `AWS_REGION`
+
+4. Redeploy, sign in as the owner, and select an image in the product form. Image files are limited to 5 MB.
+
 The owner can add, edit, and remove products, set prices, categories, and stock quantities, and optionally provide an image URL. Stock is updated manually and is not decremented when a visitor starts an order through WhatsApp. This does not process payments or reserve stock.
 
 ## Learn More
