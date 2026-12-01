@@ -35,6 +35,16 @@ The storefront reads its shared product catalog from PostgreSQL. To run it local
 
 4. Start the app with `npm run dev`. Open **Shop products → Manage products** and sign in with `ADMIN_PASSWORD`.
 
+## Deployment environment variables
+
+Configure these variables in the deployment project settings (for example, Vercel), not only in `.env.local`:
+
+- `DATABASE_URL`: the complete Neon pooled connection string, including `?sslmode=require`.
+- `ADMIN_PASSWORD`: the owner sign-in password.
+- `ADMIN_SESSION_SECRET`: a private random string of at least 32 characters.
+
+After changing `DATABASE_URL`, redeploy or restart the deployment so the serverless instances receive the new environment.
+
 The owner can add, edit, and remove products, set prices, categories, and stock quantities, and optionally provide an image URL. Stock is updated manually and is not decremented when a visitor starts an order through WhatsApp. This does not process payments or reserve stock.
 
 ## Learn More
