@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import type { Product } from "@/lib/catalog";
+import hindi from "@/messages/hi.json";
 
 type ProductForm = Omit<Product, "id" | "price" | "stockQuantity"> & {
   price: string;
@@ -11,7 +12,7 @@ type ProductForm = Omit<Product, "id" | "price" | "stockQuantity"> & {
 
 const copy = {
   en: {
-    administration: "ADMINISTRATION",
+    eyebrow: "ADMINISTRATION",
     title: "Manage products",
     description: "Add, update, and remove items from the storefront.",
     productName: "Product name",
@@ -44,40 +45,6 @@ const copy = {
       delete: "The product could not be deleted. Please try again.",
     },
   },
-  hi: {
-    administration: "प्रशासन",
-    title: "उत्पाद प्रबंधन",
-    description: "स्टोर में उत्पाद जोड़ें, अपडेट करें या हटाएँ।",
-    productName: "उत्पाद का नाम",
-    category: "श्रेणी",
-    categoryPlaceholder: "श्रेणी चुनें या दर्ज करें",
-    price: "कीमत (₹)",
-    stockQuantity: "स्टॉक की मात्रा",
-    imageUrl: "इमेज URL (वैकल्पिक)",
-    uploadImage: "उत्पाद की तस्वीर अपलोड करें",
-    uploadingImage: "तस्वीर अपलोड हो रही है…",
-    chooseImage: "तस्वीर चुनें",
-    imageHint: "इमेज फ़ाइल · अधिकतम 5 MB",
-    browse: "ब्राउज़ करें",
-    addProduct: "उत्पाद जोड़ें",
-    saveChanges: "बदलाव सहेजें",
-    cancel: "रद्द करें",
-    saved: "बदलाव सहेज दिए गए।",
-    currentProducts: "मौजूदा उत्पाद",
-    loadingProducts: "उत्पाद लोड हो रहे हैं…",
-    noProducts: "अभी तक कोई उत्पाद नहीं जोड़ा गया है।",
-    productImage: "उत्पाद की तस्वीर",
-    stock: "स्टॉक",
-    edit: "संपादित करें",
-    delete: "हटाएँ",
-    confirmDelete: (name: string) => `क्या आप "${name}" को हटाना चाहते हैं?`,
-    errors: {
-      load: "उत्पाद लोड नहीं हो सके। कृपया फिर से प्रयास करें।",
-      save: "उत्पाद सहेजा नहीं जा सका। कृपया फिर से प्रयास करें।",
-      upload: "तस्वीर अपलोड नहीं हो सकी।",
-      delete: "उत्पाद हटाया नहीं जा सका। कृपया फिर से प्रयास करें।",
-    },
-  },
 } as const;
 
 type ProductManagerError = keyof typeof copy.en.errors;
@@ -106,7 +73,10 @@ const suggestedCategories = [
 ];
 
 export default function AdminProductManager({ language }: { language: "en" | "hi" }) {
-  const t = copy[language];
+  const t = language === "hi" ? hindi.productManager : copy.en;
+  const categories = language === "hi"
+    ? hindi.productManager.categorySuggestions
+    : suggestedCategories;
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<ProductManagerError | null>(null);
@@ -187,7 +157,10 @@ export default function AdminProductManager({ language }: { language: "en" | "hi
   }
 
   async function handleDelete(product: Product) {
-    if (!window.confirm(t.confirmDelete(product.name))) return;
+    const confirmation = language === "hi"
+      ? hindi.productManager.confirmDelete.replace("{{productName}}", product.name)
+      : copy.en.confirmDelete(product.name);
+    if (!window.confirm(confirmation)) return;
     setErrorKey(null);
     setSaved(false);
     try {
@@ -222,7 +195,7 @@ export default function AdminProductManager({ language }: { language: "en" | "hi
     <section id="manage-products" className="product-manager admin-product-manager">
       <div className="admin-manager-heading">
         <div>
-          <p className="admin-eyebrow">{t.administration}</p>
+          <p className="admin-eyebrow">{t.eyebrow}</p>
           <h1>{t.title}</h1>
           <p>{t.description}</p>
         </div>
@@ -242,7 +215,7 @@ export default function AdminProductManager({ language }: { language: "en" | "hi
             onChange={(event) => setForm({ ...form, category: event.target.value })}
           />
           <datalist id="admin-product-categories">
-            {suggestedCategories.map((category) => <option key={category} value={category} />)}
+            {categories.map((category) => <option key={category} value={category} />)}
           </datalist>
         </label>
         <label>

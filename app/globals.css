@@ -696,6 +696,7 @@ img { display: block; width: 100%; }
   background: #fff;
   box-shadow: 0 22px 70px rgba(77,11,28,.08);
 }
+.auth-language-switch { width: max-content; margin: 0 0 20px auto; }
 .auth-brand {
   color: var(--wine);
   font-family: var(--font-cormorant), serif;

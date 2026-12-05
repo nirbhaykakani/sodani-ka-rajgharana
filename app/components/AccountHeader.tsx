@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AuthUser } from "@/lib/auth";
+import hindi from "@/messages/hi.json";
 
 type AccountHeaderProps = {
   user: Pick<AuthUser, "name" | "email" | "role">;
@@ -34,20 +35,31 @@ export default function AccountHeader({ user, language }: AccountHeaderProps) {
       <div className="account-identity">
         <strong>{user.name}</strong>
         <span>{user.email}</span>
-        <span className="account-role">{user.role}</span>
+        <span className="account-role">
+          {language === "hi" ? hindi.account.roles[user.role] : user.role}
+        </span>
       </div>
-      <nav className="account-actions" aria-label="Account navigation">
-        <Link href="/shop">Shop</Link>
+      <nav
+        className="account-actions"
+        aria-label={language === "hi" ? hindi.accessibility.accountNavigation : "Account navigation"}
+      >
+        <Link href="/shop">{language === "hi" ? hindi.account.shop : "Shop"}</Link>
         {user.role === "ADMIN" && (
           <Link href="/shop#manage-products">
-            {language === "hi" ? "उत्पाद प्रबंधन" : "Manage products"}
+            {language === "hi" ? hindi.account.manageProducts : "Manage products"}
           </Link>
         )}
         <button type="button" disabled={loggingOut} onClick={handleLogout}>
-          {loggingOut ? "Signing out…" : "Log out"}
+          {language === "hi"
+            ? loggingOut ? hindi.account.loggingOut : hindi.account.logout
+            : loggingOut ? "Signing out…" : "Log out"}
         </button>
       </nav>
-      {logoutError && <p className="account-error" role="alert">{logoutError}</p>}
+      {logoutError && (
+        <p className="account-error" role="alert">
+          {language === "hi" ? hindi.account.logoutError : logoutError}
+        </p>
+      )}
     </div>
   );
 }
