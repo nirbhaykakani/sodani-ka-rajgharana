@@ -7,9 +7,10 @@ import type { AuthUser } from "@/lib/auth";
 
 type AccountHeaderProps = {
   user: Pick<AuthUser, "name" | "email" | "role">;
+  language: "en" | "hi";
 };
 
-export default function AccountHeader({ user }: AccountHeaderProps) {
+export default function AccountHeader({ user, language }: AccountHeaderProps) {
   const router = useRouter();
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
@@ -37,7 +38,11 @@ export default function AccountHeader({ user }: AccountHeaderProps) {
       </div>
       <nav className="account-actions" aria-label="Account navigation">
         <Link href="/shop">Shop</Link>
-        {user.role === "ADMIN" && <Link href="/shop#manage-products">Manage products</Link>}
+        {user.role === "ADMIN" && (
+          <Link href="/shop#manage-products">
+            {language === "hi" ? "उत्पाद प्रबंधन" : "Manage products"}
+          </Link>
+        )}
         <button type="button" disabled={loggingOut} onClick={handleLogout}>
           {loggingOut ? "Signing out…" : "Log out"}
         </button>

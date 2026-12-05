@@ -164,7 +164,7 @@ export default function Storefront({ user }: { user: AuthUser }) {
 
   return (
     <main lang={language === "hi" ? "hi" : "en"} className={language === "hi" ? "hindi-page" : ""}>
-      <AccountHeader user={user} />
+      <AccountHeader user={user} language={language} />
       <div className="announcement">
         <span>{t.announcement}</span>
         <a href="tel:+919343389934">{t.call} +91 93433 89934</a>
@@ -350,7 +350,7 @@ export default function Storefront({ user }: { user: AuthUser }) {
         )}
       </section>
 
-      {user.role === "ADMIN" && <AdminProductManager />}
+      {user.role === "ADMIN" && <AdminProductManager language={language} />}
 
       <section className="story" id="story">
         <div className="story-image">

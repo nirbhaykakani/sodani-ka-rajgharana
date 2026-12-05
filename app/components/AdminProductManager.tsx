@@ -9,6 +9,79 @@ type ProductForm = Omit<Product, "id" | "price" | "stockQuantity"> & {
   stockQuantity: string;
 };
 
+const copy = {
+  en: {
+    administration: "ADMINISTRATION",
+    title: "Manage products",
+    description: "Add, update, and remove items from the storefront.",
+    productName: "Product name",
+    category: "Category",
+    categoryPlaceholder: "Choose or enter a category",
+    price: "Price (₹)",
+    stockQuantity: "Stock quantity",
+    imageUrl: "Image URL (optional)",
+    uploadImage: "Upload product image",
+    uploadingImage: "Uploading image…",
+    chooseImage: "Choose an image",
+    imageHint: "Image file · Up to 5 MB",
+    browse: "Browse",
+    addProduct: "Add product",
+    saveChanges: "Save changes",
+    cancel: "Cancel",
+    saved: "Changes saved.",
+    currentProducts: "Current products",
+    loadingProducts: "Loading products…",
+    noProducts: "No products have been added yet.",
+    productImage: "Product image",
+    stock: "Stock",
+    edit: "Edit",
+    delete: "Delete",
+    confirmDelete: (name: string) => `Delete "${name}"?`,
+    errors: {
+      load: "Products could not be loaded. Please try again.",
+      save: "The product could not be saved. Please try again.",
+      upload: "The image could not be uploaded.",
+      delete: "The product could not be deleted. Please try again.",
+    },
+  },
+  hi: {
+    administration: "प्रशासन",
+    title: "उत्पाद प्रबंधन",
+    description: "स्टोर में उत्पाद जोड़ें, अपडेट करें या हटाएँ।",
+    productName: "उत्पाद का नाम",
+    category: "श्रेणी",
+    categoryPlaceholder: "श्रेणी चुनें या दर्ज करें",
+    price: "कीमत (₹)",
+    stockQuantity: "स्टॉक की मात्रा",
+    imageUrl: "इमेज URL (वैकल्पिक)",
+    uploadImage: "उत्पाद की तस्वीर अपलोड करें",
+    uploadingImage: "तस्वीर अपलोड हो रही है…",
+    chooseImage: "तस्वीर चुनें",
+    imageHint: "इमेज फ़ाइल · अधिकतम 5 MB",
+    browse: "ब्राउज़ करें",
+    addProduct: "उत्पाद जोड़ें",
+    saveChanges: "बदलाव सहेजें",
+    cancel: "रद्द करें",
+    saved: "बदलाव सहेज दिए गए।",
+    currentProducts: "मौजूदा उत्पाद",
+    loadingProducts: "उत्पाद लोड हो रहे हैं…",
+    noProducts: "अभी तक कोई उत्पाद नहीं जोड़ा गया है।",
+    productImage: "उत्पाद की तस्वीर",
+    stock: "स्टॉक",
+    edit: "संपादित करें",
+    delete: "हटाएँ",
+    confirmDelete: (name: string) => `क्या आप "${name}" को हटाना चाहते हैं?`,
+    errors: {
+      load: "उत्पाद लोड नहीं हो सके। कृपया फिर से प्रयास करें।",
+      save: "उत्पाद सहेजा नहीं जा सका। कृपया फिर से प्रयास करें।",
+      upload: "तस्वीर अपलोड नहीं हो सकी।",
+      delete: "उत्पाद हटाया नहीं जा सका। कृपया फिर से प्रयास करें।",
+    },
+  },
+} as const;
+
+type ProductManagerError = keyof typeof copy.en.errors;
+
 const emptyProductForm: ProductForm = {
   name: "",
   category: "",
@@ -32,15 +105,17 @@ const suggestedCategories = [
   "Sofa Covers",
 ];
 
-export default function AdminProductManager() {
+export default function AdminProductManager({ language }: { language: "en" | "hi" }) {
+  const t = copy[language];
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<ProductManagerError | null>(null);
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState<ProductForm>(emptyProductForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [selectedImageName, setSelectedImageName] = useState("");
+  const error = errorKey ? t.errors[errorKey] : "";
 
   useEffect(() => {
     let active = true;
@@ -53,7 +128,7 @@ export default function AdminProductManager() {
         if (active) setProducts(loadedProducts);
       })
       .catch(() => {
-        if (active) setError("Products could not be loaded. Please try again.");
+        if (active) setErrorKey("load");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -64,7 +139,7 @@ export default function AdminProductManager() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
+    setErrorKey(null);
     setSaved(false);
     const details = {
       name: form.name.trim(),
@@ -90,12 +165,12 @@ export default function AdminProductManager() {
       setEditingId(null);
       setSaved(true);
     } catch {
-      setError("The product could not be saved. Please try again.");
+      setErrorKey("save");
     }
   }
 
   async function handleImageUpload(file: File) {
-    setError("");
+    setErrorKey(null);
     setUploadingImage(true);
     try {
       const formData = new FormData();
@@ -105,15 +180,15 @@ export default function AdminProductManager() {
       const uploaded = await response.json() as { url: string };
       setForm((current) => ({ ...current, image: uploaded.url }));
     } catch {
-      setError("The image could not be uploaded.");
+      setErrorKey("upload");
     } finally {
       setUploadingImage(false);
     }
   }
 
   async function handleDelete(product: Product) {
-    if (!window.confirm(`Delete "${product.name}"?`)) return;
-    setError("");
+    if (!window.confirm(t.confirmDelete(product.name))) return;
+    setErrorKey(null);
     setSaved(false);
     try {
       const response = await fetch(`/api/products/${product.id}`, { method: "DELETE" });
@@ -121,7 +196,7 @@ export default function AdminProductManager() {
       setProducts((current) => current.filter((item) => item.id !== product.id));
       setSaved(true);
     } catch {
-      setError("The product could not be deleted. Please try again.");
+      setErrorKey("delete");
     }
   }
 
@@ -147,22 +222,22 @@ export default function AdminProductManager() {
     <section id="manage-products" className="product-manager admin-product-manager">
       <div className="admin-manager-heading">
         <div>
-          <p className="admin-eyebrow">ADMINISTRATION</p>
-          <h1>Manage products</h1>
-          <p>Add, update, and remove items from the storefront.</p>
+          <p className="admin-eyebrow">{t.administration}</p>
+          <h1>{t.title}</h1>
+          <p>{t.description}</p>
         </div>
       </div>
 
       <form className="product-form" onSubmit={handleSubmit}>
         <label>
-          Product name
+          {t.productName}
           <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
         </label>
         <label>
-          Category
+          {t.category}
           <input
             list="admin-product-categories"
-            placeholder="Choose or enter a category"
+            placeholder={t.categoryPlaceholder}
             value={form.category}
             onChange={(event) => setForm({ ...form, category: event.target.value })}
           />
@@ -171,7 +246,7 @@ export default function AdminProductManager() {
           </datalist>
         </label>
         <label>
-          Price (₹)
+          {t.price}
           <input
             required
             type="number"
@@ -182,7 +257,7 @@ export default function AdminProductManager() {
           />
         </label>
         <label>
-          Stock quantity
+          {t.stockQuantity}
           <input
             required
             type="number"
@@ -194,7 +269,7 @@ export default function AdminProductManager() {
           />
         </label>
         <label>
-          Image URL (optional)
+          {t.imageUrl}
           <input
             type="url"
             value={form.image}
@@ -202,7 +277,7 @@ export default function AdminProductManager() {
           />
         </label>
         <div className="product-image-field">
-          <span className="product-image-field-label">Upload product image</span>
+          <span className="product-image-field-label">{t.uploadImage}</span>
           <label className={`product-image-upload${uploadingImage ? " is-uploading" : ""}`}>
             <span className="product-image-upload-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -211,15 +286,15 @@ export default function AdminProductManager() {
             </span>
             <span className="product-image-upload-copy">
               <strong aria-live="polite">
-                {uploadingImage ? "Uploading image…" : selectedImageName || "Choose an image"}
+                {uploadingImage ? t.uploadingImage : selectedImageName || t.chooseImage}
               </strong>
-              <span id="admin-image-upload-hint">Image file · Up to 5 MB</span>
+              <span id="admin-image-upload-hint">{t.imageHint}</span>
             </span>
-            <span className="product-image-browse">Browse</span>
+            <span className="product-image-browse">{t.browse}</span>
             <input
               type="file"
               accept="image/*"
-              aria-label="Upload product image"
+              aria-label={t.uploadImage}
               aria-describedby="admin-image-upload-hint"
               disabled={uploadingImage}
               onChange={(event) => {
@@ -236,23 +311,23 @@ export default function AdminProductManager() {
         </div>
         <div className="product-form-actions">
           <button className="admin-primary-button" type="submit" disabled={uploadingImage}>
-            {editingId ? "Save changes" : "Add product"}
+            {editingId ? t.saveChanges : t.addProduct}
           </button>
           {editingId && (
-            <button className="text-button" type="button" onClick={cancelEditing}>Cancel</button>
+            <button className="text-button" type="button" onClick={cancelEditing}>{t.cancel}</button>
           )}
         </div>
       </form>
 
       {(error || saved) && (
         <p className={error ? "admin-feedback is-error" : "admin-feedback"} role={error ? "alert" : "status"}>
-          {error || "Changes saved."}
+          {error || t.saved}
         </p>
       )}
 
-      <h2 className="admin-products-title">Current products</h2>
+      <h2 className="admin-products-title">{t.currentProducts}</h2>
       {loading ? (
-        <p className="catalog-empty">Loading products…</p>
+        <p className="catalog-empty">{t.loadingProducts}</p>
       ) : products.length ? (
         <div className="product-grid">
           {products.map((product) => (
@@ -260,7 +335,7 @@ export default function AdminProductManager() {
               <div className="product-image">
                 {product.image
                   ? <Image src={product.image} alt={product.name} width={600} height={800} unoptimized />
-                  : <span>{product.category || "Product image"}</span>}
+                  : <span>{product.category || t.productImage}</span>}
               </div>
               <div className="product-details">
                 {product.category && <p>{product.category}</p>}
@@ -272,17 +347,17 @@ export default function AdminProductManager() {
                     maximumFractionDigits: 2,
                   }).format(product.price)}
                 </strong>
-                <p className="admin-stock">Stock: {product.stockQuantity}</p>
+                <p className="admin-stock">{t.stock}: {product.stockQuantity}</p>
                 <div className="admin-product-actions">
-                  <button type="button" onClick={() => startEditing(product)}>Edit</button>
-                  <button type="button" onClick={() => void handleDelete(product)}>Delete</button>
+                  <button type="button" onClick={() => startEditing(product)}>{t.edit}</button>
+                  <button type="button" onClick={() => void handleDelete(product)}>{t.delete}</button>
                 </div>
               </div>
             </article>
           ))}
         </div>
       ) : (
-        <p className="catalog-empty">No products have been added yet.</p>
+        <p className="catalog-empty">{t.noProducts}</p>
       )}
     </section>
   );
