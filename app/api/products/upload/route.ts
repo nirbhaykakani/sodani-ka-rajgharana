@@ -5,10 +5,27 @@ import { hasAdminSession } from "@/lib/admin-session";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const BUCKET = "product-images";
 
-function getPublicImageUrl(key: string) {
-  const endpoint = process.env.AWS_ENDPOINT_URL_S3?.replace(/\/$/, "");
-  if (!endpoint) throw new Error("Product image storage is not configured");
-  return `${endpoint}/${BUCKET}/${encodeURI(key)}`;
+function getStorageConfig() {
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
+  const endpoint = process.env.AWS_ENDPOINT_URL_S3?.trim();
+  const region = process.env.AWS_REGION?.trim();
+  if (!accessKeyId || !secretAccessKey || !endpoint || !region) {
+    const missing = [
+      !accessKeyId && "AWS_ACCESS_KEY_ID",
+      !secretAccessKey && "AWS_SECRET_ACCESS_KEY",
+      !endpoint && "AWS_ENDPOINT_URL_S3",
+      !region && "AWS_REGION",
+    ].filter((name): name is string => Boolean(name));
+    throw new Error(`Missing product image storage environment variables: ${missing.join(", ")}`);
+  }
+
+  return {
+    accessKeyId,
+    secretAccessKey,
+    endpoint: endpoint.replace(/\/$/, ""),
+    region,
+  };
 }
 
 export async function POST(request: Request) {
@@ -44,7 +61,16 @@ export async function POST(request: Request) {
   const key = `products/${randomUUID()}${safeExtension}`;
 
   try {
-    const s3 = new S3Client({ forcePathStyle: true });
+    const storage = getStorageConfig();
+    const s3 = new S3Client({
+      region: storage.region,
+      endpoint: storage.endpoint,
+      credentials: {
+        accessKeyId: storage.accessKeyId,
+        secretAccessKey: storage.secretAccessKey,
+      },
+      forcePathStyle: true,
+    });
     await s3.send(new PutObjectCommand({
       Bucket: BUCKET,
       Key: key,
@@ -53,7 +79,7 @@ export async function POST(request: Request) {
       CacheControl: "public, max-age=31536000, immutable",
     }));
 
-    return Response.json({ url: getPublicImageUrl(key), key }, { status: 201 });
+    return Response.json({ url: `${storage.endpoint}/${BUCKET}/${encodeURI(key)}`, key }, { status: 201 });
   } catch (error) {
     console.error("Failed to upload the product image", error);
     return Response.json({ error: "The image could not be uploaded." }, { status: 503 });

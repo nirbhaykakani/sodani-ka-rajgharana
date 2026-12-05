@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import type { Product } from "@/lib/catalog";
+import { Analytics } from "@vercel/analytics/next"
 
 type ProductForm = Omit<Product, "id" | "price" | "stockQuantity"> & {
   price: string;
@@ -55,6 +56,9 @@ const copy = {
     outOfStock: "Out of stock",
     productImage: "Image URL (optional)",
     uploadImage: "Upload product image",
+    chooseImage: "Choose an image",
+    imageUploadHint: "Image file · Up to 5 MB",
+    browseImages: "Browse",
     uploadingImage: "Uploading image…",
     productImageError: "The image could not be uploaded.",
     saveProduct: "Save product",
@@ -132,6 +136,9 @@ const copy = {
     outOfStock: "स्टॉक खत्म",
     productImage: "तस्वीर का URL (वैकल्पिक)",
     uploadImage: "उत्पाद की तस्वीर अपलोड करें",
+    chooseImage: "तस्वीर चुनें",
+    imageUploadHint: "5 MB तक की इमेज फ़ाइल",
+    browseImages: "ब्राउज़ करें",
     uploadingImage: "तस्वीर अपलोड हो रही है…",
     productImageError: "तस्वीर अपलोड नहीं हो सकी।",
     saveProduct: "उत्पाद सहेजें",
@@ -181,6 +188,7 @@ export default function Home() {
   const [catalogError, setCatalogError] = useState("");
   const [catalogSaved, setCatalogSaved] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [selectedImageName, setSelectedImageName] = useState("");
   const [showOwnerTools, setShowOwnerTools] = useState(false);
   const [ownerStatus, setOwnerStatus] = useState<"checking" | "signed-in" | "signed-out">("signed-out");
   const [ownerPassword, setOwnerPassword] = useState("");
@@ -279,6 +287,7 @@ export default function Home() {
         ? current.map((product) => product.id === savedProduct.id ? savedProduct : product)
         : [savedProduct, ...current]);
       setProductForm(emptyProductForm);
+      setSelectedImageName("");
       setEditingProductId(null);
       setCatalogSaved(true);
     } catch {
@@ -353,6 +362,7 @@ export default function Home() {
   }
   function startEditing(product: Product) {
     setEditingProductId(product.id);
+    setSelectedImageName("");
     setProductForm({
       name: product.name,
       category: product.category,
@@ -364,6 +374,7 @@ export default function Home() {
 
   function cancelEditing() {
     setEditingProductId(null);
+    setSelectedImageName("");
     setProductForm(emptyProductForm);
   }
 
@@ -599,19 +610,39 @@ export default function Home() {
                         onChange={(event) => setProductForm({ ...productForm, image: event.target.value })}
                       />
                     </label>
-                    <label>
-                      {t.uploadImage}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={uploadingImage}
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) void handleImageUpload(file);
-                        }}
-                      />
-                      {uploadingImage && <span>{t.uploadingImage}</span>}
-                    </label>
+                    <div className="product-image-field">
+                      <span className="product-image-field-label">{t.uploadImage}</span>
+                      <label className={`product-image-upload${uploadingImage ? " is-uploading" : ""}`}>
+                        <span className="product-image-upload-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4h14v-4" />
+                          </svg>
+                        </span>
+                        <span className="product-image-upload-copy">
+                          <strong aria-live="polite">
+                            {uploadingImage ? t.uploadingImage : selectedImageName || t.chooseImage}
+                          </strong>
+                          <span id="product-image-upload-hint">{t.imageUploadHint}</span>
+                        </span>
+                        <span className="product-image-browse">{t.browseImages}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          aria-label={t.uploadImage}
+                          aria-describedby="product-image-upload-hint"
+                          disabled={uploadingImage}
+                          onChange={(event) => {
+                            const input = event.currentTarget;
+                            const file = input.files?.[0];
+                            input.value = "";
+                            if (file) {
+                              setSelectedImageName(file.name);
+                              void handleImageUpload(file);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
                     <div className="product-form-actions">
                       <button className="owner-toggle" type="submit">{t.saveProduct}</button>
                       {editingProductId && (

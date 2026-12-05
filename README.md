@@ -61,13 +61,15 @@ The product manager includes an image file picker. Uploads are written to the Ne
    neon env pull
    ```
 
-3. Configure the same S3 environment variables in the deployment provider:
+3. Configure these four variables in the deployment provider from the **production branch's** pulled environment:
    - `AWS_ACCESS_KEY_ID`
    - `AWS_SECRET_ACCESS_KEY`
    - `AWS_ENDPOINT_URL_S3`
    - `AWS_REGION`
 
-4. Redeploy, sign in as the owner, and select an image in the product form. Image files are limited to 5 MB.
+   Neon does not automatically copy local `.env.local` values into your hosting provider. Set them in its **Production** environment (and **Preview** too, if preview deployments need uploads). Keep the access key and secret private; do not commit them.
+
+4. Redeploy after saving the variables, sign in as the owner, and select an image in the product form. Image files are limited to 5 MB. If the Neon production branch or its storage credentials change, pull that branch's values and update the deployment environment again.
 
 The owner can add, edit, and remove products, set prices, categories, and stock quantities, and optionally provide an image URL. Stock is updated manually and is not decremented when a visitor starts an order through WhatsApp. This does not process payments or reserve stock.
 
