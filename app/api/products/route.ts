@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { hasAdminSession } from "@/lib/admin-session";
+import { requireAdmin } from "@/lib/auth";
 import { getDatabasePool } from "@/lib/db";
 import { parseProductInput, type Product } from "@/lib/catalog";
 
@@ -25,14 +25,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  try {
-    if (!hasAdminSession(request)) {
-      return Response.json({ error: "Owner sign-in is required." }, { status: 401 });
-    }
-  } catch (error) {
-    console.error("Failed to verify the owner session", error);
-    return Response.json({ error: "Owner access is not configured." }, { status: 503 });
-  }
+  const accessError = await requireAdmin(request);
+  if (accessError) return accessError;
 
   let body: unknown;
   try {

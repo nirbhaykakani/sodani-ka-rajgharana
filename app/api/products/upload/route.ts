@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { hasAdminSession } from "@/lib/admin-session";
+import { requireAdmin } from "@/lib/auth";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const BUCKET = "product-images";
@@ -29,14 +29,8 @@ function getStorageConfig() {
 }
 
 export async function POST(request: Request) {
-  try {
-    if (!hasAdminSession(request)) {
-      return Response.json({ error: "Owner sign-in is required." }, { status: 401 });
-    }
-  } catch (error) {
-    console.error("Failed to verify the owner session", error);
-    return Response.json({ error: "Owner access is not configured." }, { status: 503 });
-  }
+  const accessError = await requireAdmin(request);
+  if (accessError) return accessError;
 
   let formData: FormData;
   try {

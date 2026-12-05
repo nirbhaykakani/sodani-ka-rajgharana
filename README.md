@@ -25,7 +25,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 The storefront reads its shared product catalog from PostgreSQL. To run it locally:
 
 1. Create a PostgreSQL database and copy `.env.example` to `.env.local` with `Copy-Item .env.example .env.local`.
-2. Set `DATABASE_URL`, `ADMIN_PASSWORD` (at least 12 characters; use a strong unique password), and `ADMIN_SESSION_SECRET` (at least 32 random characters) in `.env.local`. Keep these values private and configure the same variables in your deployment environment.
+2. Set `DATABASE_URL` and `JWT_SECRET` (at least 32 random characters) in `.env.local`. Keep these values private and configure them in your deployment environment.
 3. Set `$env:DATABASE_URL` in PowerShell to the same connection string and run the schema. It is safe to rerun when the schema changes:
 
    ```powershell
@@ -33,15 +33,29 @@ The storefront reads its shared product catalog from PostgreSQL. To run it local
    psql $env:DATABASE_URL -f .\database\schema.sql
    ```
 
-4. Start the app with `npm run dev`. Open **Shop products → Manage products** and sign in with `ADMIN_PASSWORD`.
+4. Start the app with `npm run dev`. Signed-out visitors land on `/login`; signed-in users go to `/shop`, and administrators go to `/admin`.
+
+## User accounts
+
+The app provides `/register` and `/login` pages backed by PostgreSQL. Registration stores a bcrypt password hash and assigns the `USER` role on the server; a role supplied by the browser is never accepted. The supported roles are `USER` and `ADMIN`. The session is a signed JWT in an HTTP-only cookie. Configure a separate `JWT_SECRET` of at least 32 characters and apply `database/schema.sql` to create the `users` table. Passwords must be at least 8 characters and no more than 72 UTF-8 bytes.
+
+To grant administrator access, first register the account normally, then promote that email directly in PostgreSQL:
+
+```sql
+UPDATE users
+SET role = 'ADMIN'
+WHERE email = LOWER('admin@example.com')
+RETURNING email, role;
+```
+
+The admin product-management page and its APIs require an authenticated `ADMIN` role. Product writes are not authorized by a separate owner password.
 
 ## Deployment environment variables
 
 Configure these variables in the deployment project settings (for example, Vercel), not only in `.env.local`:
 
 - `DATABASE_URL`: the complete Neon pooled connection string, including `?sslmode=require`.
-- `ADMIN_PASSWORD`: the owner sign-in password.
-- `ADMIN_SESSION_SECRET`: a private random string of at least 32 characters.
+- `JWT_SECRET`: a separate private random string of at least 32 characters for user sessions.
 
 After changing `DATABASE_URL`, redeploy or restart the deployment so the serverless instances receive the new environment.
 

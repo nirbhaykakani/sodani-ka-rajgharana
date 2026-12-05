@@ -1,4 +1,4 @@
-import { hasAdminSession } from "@/lib/admin-session";
+import { requireAdmin } from "@/lib/auth";
 import { getDatabasePool } from "@/lib/db";
 import { parseProductInput, type Product } from "@/lib/catalog";
 
@@ -12,22 +12,11 @@ function isProductId(id: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 }
 
-function ownerAccessError(request: Request) {
-  try {
-    return hasAdminSession(request)
-      ? null
-      : Response.json({ error: "Owner sign-in is required." }, { status: 401 });
-  } catch (error) {
-    console.error("Failed to verify the owner session", error);
-    return Response.json({ error: "Owner access is not configured." }, { status: 503 });
-  }
-}
-
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const accessError = ownerAccessError(request);
+  const accessError = await requireAdmin(request);
   if (accessError) return accessError;
 
   const { id } = await params;
@@ -71,7 +60,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const accessError = ownerAccessError(request);
+  const accessError = await requireAdmin(request);
   if (accessError) return accessError;
 
   const { id } = await params;
