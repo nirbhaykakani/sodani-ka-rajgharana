@@ -138,7 +138,7 @@ function getOrderMessage(product: Product, language: "en" | "hi") {
     : template;
 }
 
-export default function Storefront({ user }: { user: AuthUser }) {
+export default function Storefront({ user }: { user: AuthUser | null }) {
   const [language, setLanguage] = useState<"en" | "hi">("en");
   const [products, setProducts] = useState<Product[]>([]);
   const [catalogReady, setCatalogReady] = useState(false);
@@ -398,7 +398,7 @@ export default function Storefront({ user }: { user: AuthUser }) {
         )}
       </section>
 
-      {user.role === "ADMIN" && <AdminProductManager language={language} />}
+      {user?.role === "ADMIN" && <AdminProductManager language={language} />}
 
       <section className="story" id="story">
         <div className="story-image">
